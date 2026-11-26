@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:">
+<title>Дзюкурэн</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="main">
+<header class="top">
+  <nav id="tabs">
+    <button data-v="start">О приложении</button>
+    <button data-v="cal" class="on">Календарь</button>
+    <button data-v="today">Сегодня</button>
+    <button data-v="hab">Привычки</button>
+    <button data-v="tree">Древо</button>
+    <button data-v="paths">Пути</button>
+    <button data-v="exp">Эксперт</button>
+  </nav>
+  <button class="help" id="help" title="Справка: гайд по функциям (откроется в браузере)" aria-label="Справка">?</button>
+  <span class="ver" id="ver" title="Версия программы"></span>
+  <button class="who" id="who" title="Профиль персонажа"></button>
+  <div class="lvl" id="lvl" title="Уровень и опыт"></div>
+</header>
+<div class="view app" id="v-cal">
+  <section class="cal">
+    <div class="bar">
+      <button id="prev" title="Предыдущий месяц">‹</button>
+      <h1 id="title"></h1>
+      <button id="today">Сегодня</button>
+      <button id="next" title="Следующий месяц">›</button>
+      <button id="add" class="primary">+ Событие</button>
+    </div>
+    <div class="grid" id="grid"></div>
+  </section>
+  <aside class="side">
+    <h2 id="dayTitle"></h2>
+    <div id="dayList"></div>
+    <div class="spacer"></div>
+    <div class="io">
+      <div class="dim">Данные</div>
+      <div class="row">
+        <button id="export" data-own-sound>Экспорт JSON</button>
+        <button id="import" data-own-sound>Импорт JSON</button>
+      </div>
+      <div class="dim" id="ioStatus" role="status"></div>
+      <button id="sounds">🔊 Звуки…</button>
+    </div>
+  </aside>
+</div>
+<section class="view page" id="v-start" hidden></section>
+<section class="view page" id="v-today" hidden></section>
+<section class="view page" id="v-hab" hidden></section>
+<section class="view page" id="v-tree" hidden></section>
+<section class="view page" id="v-paths" hidden></section>
+<section class="view page" id="v-exp" hidden></section>
+
+<dialog id="dlg">
+  <form method="dialog" id="form">
+    <h2 id="dlgTitle">Новое событие</h2>
+    <label for="f-title">Название</label>
+    <input type="text" id="f-title" maxlength="120">
+    <label for="f-date">Дата</label>
+    <input type="date" id="f-date">
+    <label for="f-time">Время</label>
+    <input type="time" id="f-time" value="19:00">
+    <label for="f-dur">Длительность</label>
+    <select id="f-dur"></select>
+    <label for="f-repeat">Повтор</label>
+    <select id="f-repeat">
+      <option value="none">Не повторять</option>
+      <option value="daily">Каждый день</option>
+      <option value="weekly">По дням недели</option>
+    </select>
+    <div id="f-daysWrap" hidden>
+      <label>Дни недели</label>
+      <div class="days" id="f-days"></div>
+    </div>
+    <div id="f-untilWrap" hidden>
+      <label for="f-until">Повторять до (необязательно)</label>
+      <input type="date" id="f-until">
+    </div>
+    <label for="f-value">Что считаем при выполнении</label>
+    <select id="f-value">
+      <option value="mark">Просто отметка</option>
+      <option value="count">Число повторов</option>
+      <option value="minutes">Минуты</option>
+    </select>
+    <label for="f-node">Квест: привязать к узлу древа (необязательно)</label>
+    <select id="f-node"><option value="">— без узла —</option></select>
+    <div id="f-xpWrap" hidden>
+      <label for="f-xp">Награда за выполнение, XP</label>
+      <input type="number" id="f-xp" min="0" max="1000" step="1" value="10">
+    </div>
+    <label for="f-note">Заметка</label>
+    <textarea id="f-note" rows="2"></textarea>
+    <div class="err" id="f-err"></div>
+    <div class="foot">
+      <button type="button" id="f-cancel" class="ghost">Отмена</button>
+      <button type="submit" id="f-save" class="primary" data-own-sound>Сохранить</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="sndlg" class="wide">
+  <h2>Звуки</h2>
+  <div class="srow">
+    <label class="inl"><input type="checkbox" id="s-enabled"> Звуки включены</label>
+    <label class="inl">Общая громкость <input type="range" id="s-volume" min="0" max="100"></label>
+  </div>
+  <div id="s-list"></div>
+  <div class="dim">Форматы: mp3, wav, ogg, m4a, до 5 МБ. Файл копируется в приложение, исходник можно удалять.</div>
+  <div class="err" id="s-status" role="status"></div>
+  <div class="foot"><button type="button" id="s-close" class="primary">Готово</button></div>
+</dialog>
+<script src="sound.js"></script>
+<script src="app.js"></script>
+<dialog id="wiz" class="wizard">
+  <div class="wzdots" id="wz-dots"></div>
+  <div id="wz-body"></div>
+  <div class="wzfoot">
+    <button id="wz-exit" class="ghost">Выйти из мастера</button><span class="grow"></span>
+    <button id="wz-back" class="ghost">Назад</button><button id="wz-skip" class="ghost">Пропустить шаг</button><button id="wz-next" class="primary">Далее</button>
+  </div>
+</dialog>
+<script src="treeEdges.js"></script>
+<script src="rpg.js"></script>
+<script src="paths.js"></script>
+<script src="pathmap.js"></script>
+<script src="onboard.js"></script>
+</body>
+</html>

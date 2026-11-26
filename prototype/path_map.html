@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Миникарта конструктора Пути — прототип</title>
+<style>
+:root {
+  --bg:#0d0b09; --bg2:#17130f; --panel:#1d1813; --edge:#3b2f20; --gold:#c9a45c; --gold2:#e8cf94;
+  --text:#d9ceb8; --dim:#8a7d66; --red:#b5413a; --green:#5e9b5a; --blue:#4f86b8;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 "Segoe UI", system-ui, sans-serif; }
+button, input, select { font: inherit; color: var(--text); background: var(--bg2); border: 1px solid var(--edge); border-radius: 4px; padding: 6px 10px; }
+button { cursor: pointer; }
+button:hover { border-color: var(--gold); }
+button.primary { background: #3a2c14; border-color: var(--gold); color: var(--gold2); }
+button.ghost { background: none; }
+h1, h2, h3 { font-family: Georgia, serif; color: var(--gold2); font-weight: 600; margin: 0; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 18px 24px 40px; }
+.cols { display: grid; grid-template-columns: 400px 1fr; gap: 14px; align-items: start; }
+.cols > * { min-width: 0; } /* иначе карта распирает колонку по ширине SVG и скролла нет */
+.card { background: var(--panel); border: 1px solid var(--edge); border-radius: 4px; padding: 12px 14px; margin-bottom: 10px; }
+.card h3 { font-size: 14px; color: var(--gold); margin: 0 0 8px; letter-spacing: .04em; }
+.dim { color: var(--dim); }
+.rowf { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+.msg { min-height: 18px; color: var(--red); font-size: 12px; margin-top: 4px; }
+.msg.ok { color: var(--green); }
+
+.hier { font-size: 12.5px; line-height: 1.5; margin: 6px 0 10px; }
+.hier b { color: var(--gold); font-weight: 600; }
+.hier .h2 { padding-left: 14px; }
+.hier .h3 { padding-left: 28px; }
+
+.disc { border: 1px solid var(--edge); border-radius: 4px; padding: 8px 10px; margin: 8px 0; transition: border-color .1s, background .1s; }
+.disc.droptarget { border-color: var(--blue); background: #14202c; }
+.discttl { display: flex; align-items: center; gap: 8px; }
+.discttl b { color: var(--gold2); }
+.discttl .discdel { margin-left: auto; }
+.ndrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 3px 0 3px 8px; border-left: 2px solid var(--edge); margin-top: 4px; font-size: 13px; }
+.ndrow.draggable { cursor: grab; }
+.ndrow.dragging { opacity: .35; }
+.ndbtns { display: flex; gap: 4px; }
+.ndbtns button { padding: 1px 8px; font-size: 13px; }
+.discin { flex: 1; min-width: 140px; }
+
+.maptabs { display: flex; gap: 4px; margin-bottom: 8px; flex-wrap: wrap; }
+.maptabs button { background: none; border-color: transparent; color: var(--dim); padding: 4px 10px; }
+.maptabs button.on { color: var(--gold2); border-color: var(--gold); background: #3a2c14; }
+.mapbox { overflow: auto; max-height: 560px; border: 1px solid var(--edge); border-radius: 4px; background: var(--bg2); }
+svg.pvmap { display: block; }
+
+/* узлы дерева (фон ветки) */
+.tnode .shape { fill: #241d15; stroke: var(--edge); stroke-width: 1.5; }
+.tnode text { fill: var(--dim); font-size: 10px; text-anchor: middle; }
+.tnode .ico { fill: var(--dim); font-size: 15px; }
+.tedge { stroke: #2c241a; stroke-width: 1.5; }
+
+/* навыки Пути на карте */
+.pvskill { cursor: grab; }
+.pvskill .shape { fill: #3a2c14; stroke: var(--gold); stroke-width: 2; }
+.pvskill text { fill: var(--text); font-size: 10px; text-anchor: middle; }
+.pvskill .ico { fill: var(--gold2); font-size: 15px; }
+.pvskill.dragging { opacity: .35; }
+.pvskill.dropok .shape { stroke: var(--green); stroke-width: 3; }
+.pvskill.dropno .shape { stroke: var(--red); stroke-width: 3; }
+.pvedge { stroke: var(--gold); stroke-width: 2; cursor: pointer; }
+.pvedge:hover { stroke: var(--red); stroke-width: 3; }
+.pvedge.dimmed { stroke: #6b5a35; stroke-width: 1.5; cursor: pointer; }
+.dragline { stroke: var(--gold2); stroke-width: 2; stroke-dasharray: 5 4; pointer-events: none; }
+.ghost { pointer-events: none; }
+.ghost .shape { fill: #3a2c14; stroke: var(--gold2); stroke-width: 2; opacity: .8; }
+
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--dim); margin-top: 8px; }
+.legend i { display: inline-block; width: 10px; height: 10px; transform: rotate(45deg); margin-right: 5px; border: 1.5px solid var(--gold); }
+.legend i.t { border-color: var(--edge); background: #241d15; }
+.legend i.ok { border-color: var(--green); }
+.legend i.no { border-color: var(--red); }
+.tip { font-size: 12.5px; color: var(--dim); margin: 8px 0 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Миникарта конструктора Пути</h1>
+  <p class="dim">Прототип. Слева — конструктор, справа — ветка Древа с навыками Пути. Тяни навык на навык, чтобы связать («осваивается после»); тяни навык на дисциплину слева, чтобы перенести; клик по стрелке снимает связь.</p>
+  <div class="cols">
+    <div>
+      <div class="card">
+        <h3>ПУТЬ: <span id="pname"></span></h3>
+        <div class="hier">
+          <div><b>Путь</b> — цель. Внутри — до 5 дисциплин.</div>
+          <div class="h2"><b>Дисциплина</b> — направление, привязана к ветке Древа.</div>
+          <div class="h3"><b>Навык</b> — узел на Древе: открывается по условию, даёт опыт.</div>
+        </div>
+        <div id="discs"></div>
+        <div class="rowf">
+          <input type="text" class="discin" id="nd-name" maxlength="60" placeholder="Новая дисциплина">
+          <select id="nd-branch"></select>
+          <button class="primary" id="nd-add">+ Дисциплина</button>
+        </div>
+        <div class="msg" id="note"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>КАРТА ВЕТКИ</h3>
+      <div class="maptabs" id="maptabs"></div>
+      <div class="mapbox"><svg class="pvmap" id="map"></svg></div>
+      <div class="legend">
+        <span><i></i>навык Пути</span>
+        <span><i class="t"></i>узел Древа (фон)</span>
+        <span><i class="ok"></i>можно связать</span>
+        <span><i class="no"></i>нельзя (круг или чужая дисциплина)</span>
+      </div>
+      <p class="tip">Тяни навык за ромб: на другой навык своей дисциплины — связь «после»; на дисциплину слева — перенос. Клик по стрелке — убрать связь.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ---------- данные ---------- */
+const BRANCHES = {
+  str: { name: 'Сила', color: '#b5413a' },
+  dex: { name: 'Ловкость', color: '#5e9b5a' },
+  int: { name: 'Интеллект', color: '#4f86b8' },
+  wis: { name: 'Мудрость', color: '#b8863f' },
+  soc: { name: 'Круг', color: '#9b6bb5' },
+};
+// фон Древа: существующие узлы веток (координаты заданы руками для прототипа)
+const TREE = {
+  int: [
+    { id: 'i1', title: 'Чтение 20 мин', x: 0, y: 0, parents: [] },
+    { id: 'i2', title: 'Скорочтение', x: 1, y: -0.8, parents: ['i1'] },
+    { id: 'i3', title: '10 книг', x: 1, y: 0.8, parents: ['i1'] },
+    { id: 'i4', title: 'Полка нон-фикшн', x: 2, y: 0, parents: ['i2', 'i3'] },
+  ],
+  dex: [
+    { id: 'd1', title: 'Айкидо 4 кю', x: 0, y: 0, parents: [] },
+    { id: 'd2', title: 'Айкидо 3 кю', x: 1, y: -0.6, parents: ['d1'] },
+    { id: 'd3', title: 'Иайдо старт', x: 1, y: 0.7, parents: ['d1'] },
+  ],
+  str: [{ id: 's1', title: 'Отжимания 20', x: 0, y: 0, parents: [] }, { id: 's2', title: 'Планка 2 мин', x: 1, y: 0, parents: ['s1'] }],
+  wis: [{ id: 'w1', title: 'Дневник', x: 0, y: 0, parents: [] }],
+  soc: [{ id: 'c1', title: 'Звонок родителям', x: 0, y: 0, parents: [] }],
+};
+
+const state = {
+  name: 'Испанский к лету',
+  activeBranch: 'int',
+  seq: 3, // продолжение после u1..u3, зашитых в стартовые данные
+  disciplines: [
+    { id: 'D1', name: 'Язык', branch: 'int', skills: [
+      { id: 'u1', title: 'Алфавит и чтение', xp: 40, parents: [] },
+      { id: 'u2', title: '100 слов', xp: 60, parents: ['u1'] },
+    ] },
+    { id: 'D2', name: 'Танго', branch: 'dex', skills: [
+      { id: 'u3', title: 'Базовый шаг', xp: 50, parents: [] },
+    ] },
+  ],
+};
+
+const $ = (id) => document.getElementById(id);
+const note = (t, ok) => { const n = $('note'); n.textContent = t || ''; n.className = 'msg' + (ok ? ' ok' : ''); };
+const el = (tag, attrs = {}, ...kids) => {
+  const n = tag === 'svg' || ['g', 'line', 'path', 'text', 'title', 'circle'].includes(tag)
+    ? document.createElementNS('http://www.w3.org/2000/svg', tag) : document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') n.setAttribute('class', v);
+    else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v);
+  }
+  for (const k of kids) n.append(k);
+  return n;
+};
+const skillsOf = (d) => d.skills;
+const allSkills = () => state.disciplines.flatMap((d) => d.skills.map((s) => ({ d, s })));
+const findSkill = (id) => allSkills().find((x) => x.s.id === id) || null;
+
+// попадётся ли круг, если child получит родителя parent
+function wouldCycle(disc, childId, parentId) {
+  const byId = new Map(disc.skills.map((s) => [s.id, s]));
+  const seen = new Set();
+  const walk = (id) => {
+    if (id === childId) return true;
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return (byId.get(id) || { parents: [] }).parents.some(walk);
+  };
+  return walk(parentId);
+}
+
+/* ---------- конструктор (левая колонка) ---------- */
+function renderDiscs() {
+  const box = $('discs');
+  box.replaceChildren();
+  for (const d of state.disciplines) {
+    const card = el('div', { class: 'disc', 'data-disc': d.id });
+    card.addEventListener('pointerenter', () => { if (drag) card.classList.add('droptarget'); });
+    card.addEventListener('pointerleave', () => card.classList.remove('droptarget'));
+    const del = el('button', { class: 'ghost', title: 'Удалить дисциплину' }, '×');
+    del.onclick = () => {
+      state.disciplines = state.disciplines.filter((x) => x !== d);
+      note(`Дисциплина «${d.name}» удалена вместе с навыками`, true);
+      renderAll();
+    };
+    card.append(el('div', { class: 'discttl' },
+      el('b', {}, d.name), el('span', { class: 'dim' }, ` · ${BRANCHES[d.branch].name} · ${d.skills.length} нав.`), del));
+    for (const s of skillsOf(d)) {
+      const after = s.parents.map((p) => (d.skills.find((x) => x.id === p) || {}).title || p).join(', ');
+      const row = el('div', { class: 'ndrow draggable', 'data-id': s.id, title: 'Тяни на карту: на навык — связь, на дисциплину — перенос' },
+        el('span', {}, el('b', {}, s.title), el('span', { class: 'dim' }, ` · ${s.xp} XP`), after ? el('span', { class: 'dim' }, ` · после: ${after}`) : ''),
+        el('span', { class: 'ndbtns' }, el('button', { class: 'ghost', title: 'Удалить навык', onclick: () => {
+          d.skills = d.skills.filter((x) => x.id !== s.id);
+          d.skills.forEach((x) => { x.parents = x.parents.filter((p) => p !== s.id); });
+          note(`Навык «${s.title}» удалён`, true);
+          renderAll();
+        } }, '×')));
+      row.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button') || e.target.closest('input')) return;
+        startDrag(e, { d, s });
+      });
+      card.append(row);
+    }
+    const inp = el('input', { type: 'text', maxlength: 80, placeholder: `Новый навык в «${d.name}»` });
+    inp.style.minWidth = '160px';
+    card.append(el('div', { class: 'rowf' }, inp, el('button', { class: 'ghost', onclick: () => {
+      const t = inp.value.trim();
+      if (!t) return note('Название навыка пустое');
+      if (allSkills().some((x) => x.s.title.toLowerCase() === t.toLowerCase())) return note(`Навык «${t}» уже есть в Пути`);
+      state.seq += 1;
+      d.skills.push({ id: `u${state.seq}`, title: t, xp: 50, parents: [] });
+      state.activeBranch = d.branch;
+      note(`Навык «${t}» добавлен в «${d.name}» — он на карте справа`, true);
+      renderAll();
+    } }, '+ Навык')));
+    box.append(card);
+  }
+  $('pname').textContent = state.name;
+}
+
+$('nd-add').onclick = () => {
+  const name = $('nd-name').value.trim();
+  const branch = $('nd-branch').value;
+  if (!name) return note('Название дисциплины пустое');
+  if (state.disciplines.length >= 5) return note('Дисциплин не больше 5');
+  state.disciplines.push({ id: `D${Date.now()}`, name, branch, skills: [] });
+  state.activeBranch = branch;
+  note(`Дисциплина «${name}» добавлена, карта переключена на её ветку`, true);
+  renderAll();
+};
+$('nd-branch').replaceChildren(...Object.entries(BRANCHES).map(([id, b]) => el('option', { value: id }, b.name)));
+
+/* ---------- карта ---------- */
+const COLW = 220, ROWH = 155, OX = 80, OY = 90;
+
+// раскладка навыков ветки: колонка = глубина по цепочке «после», строка — порядок добавления
+function layoutPath(branch) {
+  const items = [];
+  for (const d of state.disciplines.filter((x) => x.branch === branch)) {
+    for (const s of d.skills) items.push({ d, s });
+  }
+  const byId = new Map(items.map((x) => [x.s.id, x]));
+  const depth = (x, guard = 0) => {
+    if (guard > 20) return 0;
+    const ps = x.s.parents.map((p) => byId.get(p)).filter(Boolean);
+    return ps.length ? 1 + Math.max(...ps.map((p) => depth(p, guard + 1))) : 0;
+  };
+  const cols = new Map();
+  for (const x of items) {
+    const c = depth(x);
+    const row = (cols.get(c) || 0);
+    cols.set(c, row + 1);
+    x.x = c; x.y = row - ((cols.get(c) || 1)) / 2;
+  }
+  return items;
+}
+
+let drag = null; // { d, s, ghost, line }
+
+function renderMap() {
+  const tabs = $('maptabs');
+  tabs.replaceChildren();
+  const branchesWithPath = new Set(state.disciplines.map((d) => d.branch));
+  for (const [id, b] of Object.entries(BRANCHES)) {
+    const btn = el('button', { class: state.activeBranch === id ? 'on' : '' },
+      `${b.name}${branchesWithPath.has(id) ? ` · ${allSkills().filter((x) => x.d.branch === id).length}` : ''}`);
+    btn.onclick = () => { state.activeBranch = id; renderAll(); };
+    tabs.append(btn);
+  }
+
+  const branch = state.activeBranch;
+  const svg = $('map');
+  svg.replaceChildren();
+  const tree = TREE[branch] || [];
+  const items = layoutPath(branch);
+  const treeMaxX = Math.max(...tree.map((n) => n.x), 0);
+  const pathX0 = treeMaxX + 1.2; // навыки Пути — правее фона Древа
+  const minY = Math.min(0, ...tree.map((n) => n.y), ...items.map((x) => x.y));
+  const maxY = Math.max(0, ...tree.map((n) => n.y), ...items.map((x) => x.y));
+  const px = (x) => OX + x * COLW;
+  const py = (y) => OY + (y - minY) * ROWH;
+  const width = Math.max(700, px(pathX0) + (items.length ? Math.max(...items.map((x) => x.x)) * COLW + 200 : 160));
+  const height = Math.max(300, OY + (maxY - minY) * ROWH + 90);
+  svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  svg.style.width = `${width}px`;
+
+  // фон Древа
+  for (const n of tree) {
+    for (const p of n.parents) {
+      const q = tree.find((t) => t.id === p);
+      if (q) svg.append(el('line', { class: 'tedge', x1: px(q.x), y1: py(q.y), x2: px(n.x), y2: py(n.y) }));
+    }
+  }
+  for (const n of tree) {
+    const g = el('g', { class: 'tnode', transform: `translate(${px(n.x)},${py(n.y)})` });
+    const t = el('title'); t.textContent = `${n.title} — узел Древа (фон)`;
+    const ico = el('text', { class: 'ico', y: 5 }); ico.textContent = '◆';
+    const lab = el('text', { y: 46 }); lab.textContent = n.title.length > 20 ? n.title.slice(0, 19) + '…' : n.title;
+    g.append(t, el('path', { class: 'shape', d: 'M0 -26 L26 0 L0 26 L-26 0 Z' }), ico, lab);
+    svg.append(g);
+  }
+  // подпись-разделитель
+  if (items.length) {
+    const cap = el('text', { x: px(pathX0), y: 30, fill: '#8a7d66', 'font-size': 11 });
+    cap.textContent = `Навыки Пути «${state.name}» в ветке «${BRANCHES[branch].name}»`;
+    svg.append(cap);
+  } else {
+    const cap = el('text', { x: px(pathX0), y: py(0) - 40, fill: '#8a7d66', 'font-size': 11 });
+    cap.textContent = 'В этой ветке у Пути пока нет навыков';
+    svg.append(cap);
+  }
+
+  const posOf = (x) => ({ x: px(pathX0 + x.x), y: py(x.y) });
+
+  // связи навыков
+  for (const x of items) {
+    for (const p of x.s.parents) {
+      const q = items.find((z) => z.s.id === p);
+      if (!q) continue;
+      const a = posOf(q), b = posOf(x);
+      const line = el('line', { class: 'pvedge', x1: a.x, y1: a.y, x2: b.x, y2: b.y });
+      const t = el('title'); t.textContent = `«${q.s.title}» → «${x.s.title}». Клик — убрать связь`;
+      line.append(t);
+      line.addEventListener('click', () => {
+        x.s.parents = x.s.parents.filter((k) => k !== p);
+        note(`Связь «${q.s.title}» → «${x.s.title}» убрана`, true);
+        renderAll();
+      });
+      svg.append(line);
+    }
+  }
+
+  // навыки
+  for (const x of items) {
+    const p = posOf(x);
+    const g = el('g', { class: 'pvskill', transform: `translate(${p.x},${p.y})`, 'data-id': x.s.id });
+    const t = el('title'); t.textContent = `${x.s.title} · ${x.d.name} · ${x.s.xp} XP. Тяни, чтобы связать или перенести`;
+    const ico = el('text', { class: 'ico', y: 6 }); ico.textContent = '◆';
+    const lab = el('text', { y: 46 }); lab.textContent = x.s.title.length > 20 ? x.s.title.slice(0, 19) + '…' : x.s.title;
+    g.append(t, el('path', { class: 'shape', d: 'M0 -30 L30 0 L0 30 L-30 0 Z' }), ico, lab);
+    g.addEventListener('pointerdown', (e) => startDrag(e, x));
+    svg.append(g);
+  }
+
+  // держим блок навыков в видимой области, иначе он уезжает за правый край
+  if (items.length) svg.closest('.mapbox').scrollLeft = Math.max(0, px(pathX0) - 120);
+}
+
+function startDrag(e, x) {
+  if (e.button !== 0) return;
+  e.preventDefault();
+  const svg = $('map');
+  const pt = (ev) => {
+    const r = svg.getBoundingClientRect();
+    const vb = svg.viewBox.baseVal;
+    return { x: (ev.clientX - r.left) * (vb.width / r.width), y: (ev.clientY - r.top) * (vb.height / r.height) };
+  };
+  const from = pt(e);
+  const line = el('line', { class: 'dragline', x1: from.x, y1: from.y, x2: from.x, y2: from.y });
+  const ghost = el('g', { class: 'ghost' });
+  ghost.append(el('path', { class: 'shape', d: 'M0 -30 L30 0 L0 30 L-30 0 Z' }));
+  ghost.setAttribute('transform', `translate(${from.x},${from.y})`);
+  const srcEl = svg.querySelector(`g.pvskill[data-id="${x.s.id}"]`) || document.querySelector(`.ndrow[data-id="${x.s.id}"]`);
+  drag = { x, line, ghost, srcEl };
+  if (srcEl) srcEl.classList.add('dragging');
+  svg.append(line, ghost);
+
+  const move = (ev) => {
+    const p = pt(ev);
+    drag.line.setAttribute('x2', p.x); drag.line.setAttribute('y2', p.y);
+    drag.ghost.setAttribute('transform', `translate(${p.x},${p.y})`);
+    markTargets(ev.clientX, ev.clientY);
+  };
+  const up = (ev) => {
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', up);
+    const target = dropTarget(ev.clientX, ev.clientY);
+    cleanupDrag();
+    applyDrop(x, target);
+  };
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', up);
+}
+
+function skillAt(cx, cy) {
+  for (const g of document.querySelectorAll('#map g.pvskill')) {
+    const r = g.getBoundingClientRect();
+    if (cx >= r.left - 6 && cx <= r.right + 6 && cy >= r.top - 6 && cy <= r.bottom + 6) return g.getAttribute('data-id');
+  }
+  return null;
+}
+function discAt(cx, cy) {
+  for (const c of document.querySelectorAll('.disc')) {
+    const r = c.getBoundingClientRect();
+    if (cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom) return c.getAttribute('data-disc');
+  }
+  return null;
+}
+function dropTarget(cx, cy) {
+  const sid = skillAt(cx, cy);
+  if (sid) return { kind: 'skill', id: sid };
+  const did = discAt(cx, cy);
+  if (did) return { kind: 'disc', id: did };
+  return null;
+}
+function markTargets(cx, cy) {
+  document.querySelectorAll('#map g.pvskill').forEach((g) => g.classList.remove('dropok', 'dropno'));
+  const t = dropTarget(cx, cy);
+  if (!t || t.kind !== 'skill' || t.id === drag.x.s.id) return;
+  const other = findSkill(t.id);
+  const g = document.querySelector(`#map g.pvskill[data-id="${t.id}"]`);
+  g.classList.add(other.d === drag.x.d && !wouldCycle(drag.x.d, drag.x.s.id, t.id) ? 'dropok' : 'dropno');
+}
+function cleanupDrag() {
+  if (!drag) return;
+  drag.line.remove(); drag.ghost.remove();
+  if (drag.srcEl) drag.srcEl.classList.remove('dragging');
+  document.querySelectorAll('#map g.pvskill').forEach((g) => g.classList.remove('dropok', 'dropno'));
+  document.querySelectorAll('.disc').forEach((c) => c.classList.remove('droptarget'));
+  drag = null;
+}
+function applyDrop(x, target) {
+  if (!target) return;
+  if (target.kind === 'disc') {
+    const to = state.disciplines.find((d) => d.id === target.id);
+    if (!to || to === x.d) return;
+    x.d.skills = x.d.skills.filter((s) => s !== x.s);
+    x.s.parents = []; // связи не переезжают: в новой дисциплине свои навыки
+    allSkills().forEach(({ s }) => { s.parents = s.parents.filter((p) => p !== x.s.id); }); // и ссылки на перенесённый снимаются
+    to.skills.push(x.s);
+    state.activeBranch = to.branch;
+    note(`«${x.s.title}» перенесён в «${to.name}» (ветка: ${BRANCHES[to.branch].name}), связи сняты`, true);
+    renderAll();
+    return;
+  }
+  if (target.kind === 'skill' && target.id !== x.s.id) {
+    const other = findSkill(target.id);
+    if (other.d !== x.d) return note('Связи — только между навыками одной дисциплины. Перенеси навык драгом, потом свяжи.');
+    if (x.s.parents.includes(target.id)) return note('Такая связь уже есть');
+    if (wouldCycle(x.d, x.s.id, target.id)) return note('Нельзя: получится круг. Связь не добавлена.');
+    x.s.parents.push(target.id);
+    note(`«${x.s.title}» теперь осваивается после «${other.s.title}»`, true);
+    renderAll();
+  }
+}
+
+function renderAll() { renderDiscs(); renderMap(); }
+renderAll();
+</script>
+</body>
+</html>

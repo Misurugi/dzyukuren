@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Дзюкурэн — анимация календаря (демо)</title>
+<style>
+:root { --bg:#0d0b09; --bg2:#17130f; --panel:#1d1813; --edge:#3b2f20; --gold:#c9a45c; --gold2:#e8cf94; --text:#d9ceb8; --dim:#8a7d66; --red:#b5413a; --green:#5e9b5a; color-scheme: dark; accent-color: var(--gold); }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 "Segoe UI", system-ui, sans-serif; padding: 18px 22px 40px; }
+h1, h2 { font-family: Georgia, serif; color: var(--gold2); font-weight: 600; margin: 0; }
+h1 { font-size: 22px; } h2 { font-size: 17px; margin: 26px 0 8px; }
+button { font: inherit; color: var(--text); background: var(--bg2); border: 1px solid var(--edge); border-radius: 4px; padding: 6px 12px; cursor: pointer; }
+button:hover, button.on { border-color: var(--gold); }
+button.on { background: #3a2c14; color: var(--gold2); }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+.bar .sp { flex: 1; }
+.note { color: var(--dim); font-size: 13px; max-width: 880px; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; margin: 6px 0 12px; font-size: 13px; color: var(--dim); }
+.legend b { color: var(--text); }
+
+/* Календарь */
+.cal { max-width: 940px; }
+.mt { font-family: Georgia, serif; font-size: 20px; color: var(--gold2); text-transform: capitalize; min-width: 170px; text-align: center; }
+.grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.dow { text-align: center; color: var(--dim); font-size: 12px; padding: 4px 0; }
+.cell { min-height: 84px; background: var(--panel); border: 1px solid var(--edge); border-radius: 4px; padding: 5px 6px; overflow: hidden; }
+.cell.out { opacity: .4; }
+.cell.today { border-color: var(--gold); }
+.cell .n { font-size: 12px; color: var(--dim); }
+.chip { position: relative; display: block; font-size: 11px; margin-top: 3px; padding: 1px 4px; border-radius: 3px; background: #2a2217; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; user-select: none; }
+.chip::after { content: ""; position: absolute; left: 4px; right: 4px; top: 50%; height: 1px; background: var(--dim); transform: scaleX(0); transform-origin: left; }
+.chip.done { color: var(--dim); }
+.chip.done::after { transform: scaleX(1); }
+.chip.overdue { border-left: 2px solid var(--red); }
+
+/* Вариант A «Тихий»: подъём клетки, плавное появление чипов, линия зачёркивания «прочерчивается» */
+.vA .cell { transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease; }
+.vA .cell:hover { transform: translateY(-2px); border-color: var(--gold); box-shadow: 0 6px 14px #0008; }
+.vA .chip { transition: background .15s ease, color .25s ease; }
+.vA .chip:hover { background: #3a2c14; }
+.vA .chip::after { transition: transform .35s ease; }
+.vA .grid.swap .cell { animation: riseA .35s ease-out both; animation-delay: calc(var(--i) * 9ms); }
+.vA .chip.new { animation: chipA .3s ease-out both; animation-delay: calc(var(--c) * 40ms + 150ms); }
+@keyframes riseA { from { opacity: 0; transform: translateY(8px); } }
+@keyframes chipA { from { opacity: 0; transform: translateX(-6px); } }
+
+/* Вариант B «Живой»: всё из A + пульсация сегодняшней клетки, «дыхание» просроченных */
+.vB .cell { transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease; }
+.vB .cell:hover { transform: translateY(-2px); border-color: var(--gold); box-shadow: 0 6px 14px #0008; }
+.vB .chip::after { transition: transform .35s ease; }
+.vB .grid.swap .cell { animation: riseA .35s ease-out both; animation-delay: calc(var(--i) * 9ms); }
+.vB .chip.new { animation: chipA .3s ease-out both; animation-delay: calc(var(--c) * 40ms + 150ms); }
+.vB .cell.today { animation: todayB 2.6s ease-in-out infinite; }
+.vB .chip.overdue:not(.done) { animation: breatheB 3s ease-in-out infinite; }
+@keyframes todayB { 0%, 100% { box-shadow: 0 0 0 rgba(201,164,92,0); } 50% { box-shadow: 0 0 14px rgba(201,164,92,.55); } }
+@keyframes breatheB { 0%, 100% { border-left-color: var(--red); background: #2a2217; } 50% { border-left-color: #e0584f; background: #3a1f1a; } }
+.vB .grid.swap .cell.today { animation: riseA .35s ease-out both, todayB 2.6s ease-in-out .5s infinite; }
+
+.rm * { animation: none !important; transition: none !important; }
+.rm .chip.done::after { transform: scaleX(1); }
+
+/* Всплывашка «Свиток + Печать» — то же, что уже в приложении */
+.stage { position: relative; height: 330px; max-width: 940px; border: 1px dashed var(--edge); border-radius: 6px; background: repeating-linear-gradient(45deg, #100d0a, #100d0a 12px, #120f0b 12px, #120f0b 24px); }
+.win { position: absolute; right: 16px; bottom: 16px; width: 420px; height: 300px; border: 2px solid var(--gold); background: linear-gradient(#1d1813, #0d0b09); overflow: hidden; }
+.win.play { animation: popflash 1.2s ease-out 1; }
+.pop { height: 100%; padding: 12px 14px; display: flex; flex-direction: column; }
+.win.play .pop { animation: unroll .45s cubic-bezier(.2,.8,.2,1) both; }
+.pop header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.item { position: relative; border: 1px solid var(--edge); border-radius: 4px; padding: 8px 10px; background: var(--panel); margin-bottom: 8px; }
+.item.missed { border-left: 3px solid var(--red); }
+.win.play .item.missed { animation: missblink .9s ease-in-out 1 .35s; }
+.item .name { font-weight: 600; color: var(--gold2); } .item .when { font-size: 12px; color: var(--dim); }
+.item .btns { display: flex; gap: 5px; margin-top: 7px; flex-wrap: wrap; }
+.stamp { position: absolute; right: 8px; top: 4px; width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; font-size: 34px; font-weight: 700; color: var(--gold2); pointer-events: none;
+  background: radial-gradient(circle at 35% 30%, #d4574e, #8d2a24 70%); border: 3px double var(--gold); box-shadow: 0 3px 10px #000a, inset 0 0 8px #0006; text-shadow: 0 1px 2px #000a;
+  transform: rotate(-14deg); animation: stampdown .3s cubic-bezier(.3,1.6,.5,1) both; }
+@keyframes unroll { from { clip-path: inset(0 0 100% 0); opacity: .5; } to { clip-path: inset(0 0 0 0); opacity: 1; } }
+@keyframes popflash { 0% { box-shadow: inset 0 0 44px rgba(232,207,148,.6); } 100% { box-shadow: inset 0 0 0 rgba(232,207,148,0); } }
+@keyframes missblink { 0%, 50%, 100% { border-left-color: var(--red); } 25%, 75% { border-left-color: transparent; } }
+@keyframes stampdown { from { transform: rotate(-14deg) scale(2.4); opacity: 0; } 60% { opacity: 1; } to { transform: rotate(-14deg) scale(1); opacity: 1; } }
+.rm .stamp, .rm .win.play, .rm .win.play .pop, .rm .win.play .item.missed { animation: none !important; }
+</style>
+</head>
+<body class="vA">
+<h1>Календарь — варианты анимации (демо)</h1>
+<p class="note">Живой месяц октября 2026, «сегодня» — 2 октября, 19:49. Нажимай на чипы событий (отметка «выполнено»), листай месяц, добавляй событие. Эти же данные в обоих вариантах, различается только анимация.</p>
+
+<div class="bar">
+  <button id="bA" class="on">A «Тихий»</button>
+  <button id="bB">B «Живой»</button>
+  <span class="sp"></span>
+  <label><input type="checkbox" id="rm"> имитировать «уменьшить движение» (Windows)</label>
+</div>
+<div class="legend" id="legend"></div>
+
+<div class="cal">
+  <div class="bar">
+    <button id="prev">‹</button><div class="mt" id="mt"></div><button id="next">›</button>
+    <span class="sp"></span>
+    <button id="add">+ Событие</button>
+  </div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<h2>Всплывашка — «Свиток + Печать» (уже в приложении)</h2>
+<p class="note">Окно разворачивается сверху вниз со вспышкой рамки; у пропущенного красная полоса мигает дважды; «Выполнено» ставит печать и через 0,45 с закрывает карточку.</p>
+<div class="bar"><button id="replay">▶ Показать заново</button></div>
+<div class="stage"><div class="win" id="win"><div class="pop" id="pop"></div></div></div>
+
+<script>
+'use strict';
+const DOW = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+const MONTHS = ['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
+const NOW = new Date(2026, 9, 2, 19, 49);
+const pad = (n) => String(n).padStart(2, '0');
+const fmt = (d) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const TODAY = fmt(NOW);
+let view = new Date(2026, 9, 1);
+const done = new Set(['2026-09-28|Duolingo','2026-09-29|Duolingo','2026-09-30|Duolingo','2026-09-29|Тренировка','2026-10-01|Тренировка']);
+const extra = []; // добавленные в демо
+
+const LEGEND = {
+  A: '<span><b>A «Тихий»:</b> клетка приподнимается при наведении · чипы плавно появляются при смене месяца · линия «выполнено» прочерчивается</span>',
+  B: '<span><b>B «Живой»:</b> всё из A + сегодняшняя клетка мягко пульсирует золотом + просроченные чипы «дышат» красным</span>',
+};
+
+function eventsOn(d) {
+  const ds = fmt(d), wd = (d.getDay() + 6) % 7, out = [];
+  if (ds >= '2026-09-28') {
+    if ([1, 3, 5].includes(wd)) out.push({ time: '19:00', title: 'Тренировка' });
+    out.push({ time: '21:00', title: 'Duolingo' });
+  }
+  if (ds === '2026-09-30' || ds === '2026-10-01') out.push({ time: '20:00', title: 'Чтение' });
+  if (ds === '2026-10-14') out.push({ time: '12:00', title: 'Аттестация' });
+  extra.filter((e) => e.date === ds).forEach((e) => out.push(e));
+  return out.sort((a, b) => a.time.localeCompare(b.time));
+}
+const isOverdue = (ds, e) => !done.has(`${ds}|${e.title}`) && (ds < TODAY || (ds === TODAY && e.time < '19:49'));
+
+function render(animate) {
+  document.getElementById('mt').textContent = `${MONTHS[view.getMonth()]} ${view.getFullYear()}`;
+  const g = document.getElementById('grid');
+  g.className = 'grid' + (animate ? ' swap' : '');
+  g.replaceChildren(...DOW.map((n) => Object.assign(document.createElement('div'), { className: 'dow', textContent: n })));
+  const first = new Date(view.getFullYear(), view.getMonth(), 1);
+  const start = new Date(first); start.setDate(1 - ((first.getDay() + 6) % 7));
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(start); d.setDate(start.getDate() + i);
+    const ds = fmt(d);
+    const cell = document.createElement('div');
+    cell.className = 'cell' + (d.getMonth() !== view.getMonth() ? ' out' : '') + (ds === TODAY ? ' today' : '');
+    cell.style.setProperty('--i', i);
+    const n = document.createElement('div'); n.className = 'n'; n.textContent = d.getDate(); cell.append(n);
+    eventsOn(d).forEach((e, c) => {
+      const chip = document.createElement('span');
+      chip.className = 'chip' + (animate || e.fresh ? ' new' : '') + (done.has(`${ds}|${e.title}`) ? ' done' : '') + (isOverdue(ds, e) ? ' overdue' : '');
+      chip.style.setProperty('--c', c);
+      chip.textContent = `${e.time} ${e.title}`;
+      chip.onclick = () => { // без перерисовки — иначе переход линии не сыграет
+        const k = `${ds}|${e.title}`;
+        done.has(k) ? done.delete(k) : done.add(k);
+        chip.classList.toggle('done', done.has(k));
+        chip.classList.toggle('overdue', isOverdue(ds, e));
+      };
+      if (e.fresh) { delete e.fresh; }
+      cell.append(chip);
+    });
+    g.append(cell);
+  }
+}
+
+function setVariant(v) {
+  document.body.classList.toggle('vA', v === 'A');
+  document.body.classList.toggle('vB', v === 'B');
+  document.getElementById('bA').classList.toggle('on', v === 'A');
+  document.getElementById('bB').classList.toggle('on', v === 'B');
+  document.getElementById('legend').innerHTML = LEGEND[v];
+  render(true);
+}
+document.getElementById('bA').onclick = () => setVariant('A');
+document.getElementById('bB').onclick = () => setVariant('B');
+document.getElementById('prev').onclick = () => { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); render(true); };
+document.getElementById('next').onclick = () => { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); render(true); };
+document.getElementById('add').onclick = () => {
+  extra.push({ date: TODAY, time: '22:00', title: 'Новое событие', fresh: true });
+  view = new Date(2026, 9, 1);
+  render(false);
+};
+document.getElementById('rm').onchange = (e) => document.body.classList.toggle('rm', e.target.checked);
+
+/* Всплывашка */
+function popup() {
+  const win = document.getElementById('win'), pop = document.getElementById('pop');
+  win.classList.remove('play'); void win.offsetWidth; win.classList.add('play');
+  pop.innerHTML = '<header><h2 style="margin:0">⚔ Пора</h2><button>✕</button></header>';
+  [['Тренировка', '02.10.2026 в 19:00 · пропущено', true], ['Duolingo', '02.10.2026 в 21:00', false]].forEach(([t, w, missed]) => {
+    const it = document.createElement('div'); it.className = 'item' + (missed ? ' missed' : '');
+    it.innerHTML = `<div class="name">${t}</div><div class="when">${w}</div><div class="btns"><button class="ok">Выполнено</button><button>5 мин</button><button>10 мин</button><button>Завтра</button></div>`;
+    it.querySelector('.ok').onclick = async (ev) => {
+      ev.target.disabled = true;
+      if (!document.body.classList.contains('rm')) { const s = document.createElement('div'); s.className = 'stamp'; s.textContent = '✓'; it.append(s); await new Promise((r) => setTimeout(r, 450)); }
+      it.remove();
+    };
+    pop.append(it);
+  });
+}
+document.getElementById('replay').onclick = popup;
+
+setVariant('A');
+popup();
+</script>
+</body>
+</html>

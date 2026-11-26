@@ -1,0 +1,40 @@
+{
+  "name": "dzyukuren",
+  "version": "0.7.4",
+  "description": "Дзюкурэн — календарь и RPG-дерево навыков",
+  "main": "main/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test \"tests/*.test.js\"",
+    "build:dir": "electron-builder --dir -c.win.signAndEditExecutable=false",
+    "build:win": "electron-builder --win -c.win.signAndEditExecutable=false"
+  },
+  "devDependencies": {
+    "electron": "^44.5.1",
+    "electron-builder": "^26.15.3"
+  },
+  "build": {
+    "appId": "ru.fivecorners.dzyukuren",
+    "productName": "Дзюкурэн",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main/**",
+      "core/**",
+      "data/**",
+      "renderer/**",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis",
+      "requestedExecutionLevel": "asInvoker"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "language": "1049"
+    }
+  }
+}

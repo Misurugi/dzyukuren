@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Дзюкурэн — прототип</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=PT+Serif:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d0b09; --bg2:#17130f; --panel:#1d1813; --edge:#3b2f20; --gold:#c9a45c; --gold2:#e8cf94;
+  --text:#d9ceb8; --dim:#8a7d66; --red:#b5413a; --green:#5e9b5a; --blue:#4f86b8; --brown:#b8863f;
+  --mastered:#e8cf94; --lock:#4a4033;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:radial-gradient(ellipse at 50% 0%,#241c13 0%,var(--bg) 70%);color:var(--text);font:15px/1.45 'PT Serif',Georgia,serif;overflow:hidden}
+h1,h2,h3,.cin{font-family:'Cinzel',Georgia,serif;letter-spacing:.06em;font-weight:700}
+#app{display:grid;grid-template-rows:auto 1fr;height:100vh}
+header{display:flex;align-items:center;gap:24px;padding:10px 20px;border-bottom:1px solid var(--edge);background:linear-gradient(#1c160f,#120e0a)}
+.logo{font-size:22px;color:var(--gold2)}
+.logo small{display:block;font-size:10px;color:var(--dim);letter-spacing:.3em}
+nav{display:flex;gap:4px}
+nav button{background:none;border:1px solid transparent;color:var(--dim);padding:8px 18px;font:700 13px 'Cinzel',serif;letter-spacing:.12em;cursor:pointer;text-transform:uppercase}
+nav button.on{color:var(--gold2);border-color:var(--edge);border-bottom-color:var(--gold);background:#1d1710}
+nav button:hover{color:var(--gold2)}
+.hero{margin-left:auto;display:flex;align-items:center;gap:14px}
+.medal{width:54px;height:54px;cursor:pointer}
+.sch{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.sch div{border:1px solid var(--edge);background:#15110c;padding:10px;text-align:center;cursor:pointer;font-size:11px;color:var(--dim)}
+.sch div.on{border-color:var(--gold);color:var(--gold2);box-shadow:0 0 14px rgba(201,164,92,.3)}
+.sch div b{display:block;font:700 12px 'Cinzel',serif;letter-spacing:.1em;margin-top:4px}
+.sch>div>div{margin-bottom:2px}
+.lvl{width:46px;height:46px;border:2px solid var(--gold);transform:rotate(45deg);display:grid;place-items:center;background:#241b10}
+.lvl span{transform:rotate(-45deg);font:700 18px 'Cinzel',serif;color:var(--gold2)}
+.xpbox{min-width:190px}
+.xpbox .t{font-size:11px;color:var(--dim);display:flex;justify-content:space-between}
+.bar{height:6px;background:#2a2118;border:1px solid var(--edge);margin-top:3px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#8a6a2c,var(--gold2))}
+main{min-height:0;position:relative}
+.view{display:none;height:100%}.view.on{display:grid}
+
+/* ---------- дерево ---------- */
+#tree{grid-template-columns:230px 1fr 310px}
+.side{background:var(--panel);border-right:1px solid var(--edge);padding:14px;overflow:auto}
+.side.r{border-right:0;border-left:1px solid var(--edge)}
+.side h3{font-size:12px;color:var(--dim);margin:4px 0 10px}
+.br{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#15110c;border:1px solid var(--edge);color:var(--text);padding:10px;margin-bottom:8px;cursor:pointer;position:relative}
+.br .ic{width:30px;height:30px;transform:rotate(45deg);border:2px solid var(--c);display:grid;place-items:center;flex:none}
+.br .ic b{transform:rotate(-45deg);font:700 13px 'Cinzel',serif;color:var(--c)}
+.br .n{font:700 13px 'Cinzel',serif;letter-spacing:.08em}
+.br .s{font-size:11px;color:var(--dim)}
+.br.on{border-color:var(--c);background:#211a11;box-shadow:inset 0 0 0 1px var(--c)}
+.br .star{position:absolute;right:8px;top:6px;color:var(--gold);font-size:13px;cursor:pointer;opacity:.35}
+.br .star.f{opacity:1}
+.hint{font-size:12px;color:var(--dim);margin-top:14px;border-top:1px solid var(--edge);padding-top:10px}
+.stage{position:relative;overflow:auto;background:
+  radial-gradient(circle at 50% 40%,rgba(201,164,92,.07),transparent 60%)}
+.stage svg{display:block;margin:0 auto}
+.stage .ttl{position:absolute;left:20px;top:14px;pointer-events:none}
+.stage .ttl h2{font-size:26px;color:var(--c,var(--gold2))}
+.stage .ttl p{font-size:12px;color:var(--dim);font-style:italic}
+.roots{position:absolute;left:20px;top:70px;z-index:3;border:1px solid var(--edge);background:#15110ccc;padding:8px 12px;font-size:12px;color:var(--dim);cursor:pointer;max-width:300px}
+.roots b{color:var(--gold2);font-family:'Cinzel',serif;letter-spacing:.08em}
+
+/* узлы SVG */
+.node{cursor:pointer}
+.node .shape{fill:#17120d;stroke:var(--lock);stroke-width:2;transition:.2s}
+.node text.l{fill:var(--dim);font:11px 'PT Serif',serif;text-anchor:middle}
+.node .ico{fill:var(--lock);font:700 15px 'Cinzel',serif;text-anchor:middle}
+.node.avail .shape{stroke:var(--c);filter:drop-shadow(0 0 6px var(--c))}
+.node.avail .ico{fill:var(--c)}.node.avail text.l{fill:var(--text)}
+.node.done .shape{fill:#2b2112;stroke:var(--mastered);stroke-width:2.5}
+.node.done .ico{fill:var(--mastered)}.node.done text.l{fill:var(--mastered)}
+.node.root{opacity:.75}
+.node.stale .shape{stroke-dasharray:4 3;stroke:#c97a3a}
+.node.sel .shape{stroke-width:4}
+.node:hover .shape{stroke:var(--gold2)}
+.edge{stroke:var(--lock);stroke-width:2;fill:none}
+.edge.on{stroke:var(--c);filter:drop-shadow(0 0 3px var(--c))}
+.edge.done{stroke:var(--mastered)}
+.pulse{animation:p 2s infinite}
+@keyframes p{50%{opacity:.55}}
+
+.card h2{font-size:18px;color:var(--gold2);margin-bottom:2px}
+.card .tag{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.14em}
+.card p{margin:10px 0;font-size:13px}
+.rec{margin:12px 0;border-top:1px solid var(--edge);padding-top:10px}
+.rec ul{margin:6px 0 0 16px;font-size:12.5px;line-height:1.5}
+.rec li{margin-bottom:4px}
+.cond{list-style:none;margin:8px 0}
+.cond li{padding:6px 8px;border:1px solid var(--edge);background:#15110c;margin-bottom:5px;font-size:12.5px;display:flex;gap:8px;align-items:center}
+.cond li.ok{border-color:#6c5a2e;color:var(--mastered)}
+.cond li::before{content:"○";color:var(--dim)}.cond li.ok::before{content:"◆";color:var(--gold)}
+.btn{display:block;width:100%;background:linear-gradient(#3a2c15,#271c0d);border:1px solid var(--gold);color:var(--gold2);padding:10px;font:700 13px 'Cinzel',serif;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;margin-top:8px}
+.btn:hover{background:linear-gradient(#4b3a1c,#33250f)}
+.btn[disabled]{opacity:.35;cursor:not-allowed}
+.btn.ghost{background:none;border-color:var(--edge);color:var(--dim)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}
+.stat{background:#15110c;border:1px solid var(--edge);padding:6px 8px;font-size:11px;color:var(--dim)}
+.stat b{display:block;font:700 16px 'Cinzel',serif;color:var(--gold2)}
+
+/* ---------- календарь ---------- */
+#cal{grid-template-columns:1fr 330px}
+.calwrap{padding:20px;overflow:auto}
+.calhead{display:flex;align-items:baseline;gap:14px;margin-bottom:12px}
+.calhead h2{font-size:22px;color:var(--gold2)}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.day{background:var(--panel);border:1px solid var(--edge);min-height:300px;padding:8px}
+.day.today{border-color:var(--gold)}
+.day h4{font:700 12px 'Cinzel',serif;color:var(--dim);letter-spacing:.1em;margin-bottom:8px;display:flex;justify-content:space-between}
+.ev{border-left:3px solid var(--c);background:#241c12;padding:5px 7px;margin-bottom:6px;font-size:12px;cursor:pointer}
+.ev small{display:block;color:var(--dim);font-size:10.5px}
+.ev.done{opacity:.45;text-decoration:line-through}
+.miss{border:1px solid #6b2f2a;background:#241210;padding:8px 10px;margin-bottom:8px;font-size:12.5px}
+.miss b{color:#e08b83}
+
+/* ---------- персонаж ---------- */
+#char{padding:24px;overflow:auto;grid-template-columns:1fr 1fr;gap:20px;align-content:start}
+.box{background:var(--panel);border:1px solid var(--edge);padding:16px}
+.box h3{font-size:13px;color:var(--gold);margin-bottom:10px}
+.title-row{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--edge);font-size:13px}
+.title-row .m{width:26px;height:26px;border:2px solid var(--gold);transform:rotate(45deg);flex:none}
+.title-row.lk{opacity:.4}
+.sk{display:flex;align-items:center;gap:10px;margin:7px 0;font-size:13px}
+.sk .bar{flex:1}
+
+/* ---------- напоминание ---------- */
+#toast{position:fixed;right:24px;bottom:24px;width:360px;z-index:50;display:none;
+  background:linear-gradient(#2a2013,#17110a);border:2px solid var(--gold);padding:18px;box-shadow:0 10px 50px #000,0 0 40px rgba(201,164,92,.25);animation:in .35s ease-out}
+#toast.on{display:block}
+@keyframes in{from{transform:translateY(40px);opacity:0}}
+#toast::before,#toast::after{content:"◆";position:absolute;color:var(--gold);font-size:14px}
+#toast::before{left:-8px;top:-10px}#toast::after{right:-8px;bottom:-10px}
+#toast .k{font-size:10px;color:var(--dim);letter-spacing:.3em;text-transform:uppercase}
+#toast h3{font-size:19px;color:var(--gold2);margin:4px 0}
+#toast p{font-size:13px;color:var(--text);margin-bottom:8px}
+#toast .row{display:flex;gap:8px}#toast .row .btn{margin-top:0;padding:8px 4px;font-size:11px;letter-spacing:.06em}
+.demo{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);font-size:11px;color:var(--dim);z-index:5}
+.demo a{color:var(--gold);cursor:pointer;text-decoration:underline}
+@media (max-width:1000px){#tree{grid-template-columns:1fr}.side{display:none}}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <div class="logo cin">熟練 ДЗЮКУРЭН<small>ПУТЬ МАСТЕРСТВА</small></div>
+  <nav id="nav">
+    <button data-v="tree" class="on">Древо умений</button>
+    <button data-v="cal">Календарь</button>
+    <button data-v="char">Персонаж</button>
+  </nav>
+  <div class="hero">
+    <div style="text-align:right"><div class="cin" style="font-size:13px;color:var(--gold2)">Athos</div><div style="font-size:11px;color:var(--dim)">Айкидо · 3 дан &nbsp;|&nbsp; Иайдо · 2 дан</div></div>
+    <div class="medal" id="hmedal" title="Школа — сменить на экране «Персонаж»"></div><div class="lvl"><span id="lvl">12</span></div>
+    <div class="xpbox"><div class="t"><span>Опыт</span><span id="xpt"></span></div><div class="bar"><i id="xpb"></i></div></div>
+  </div>
+</header>
+<main>
+
+<!-- ДРЕВО -->
+<section class="view on" id="tree">
+  <aside class="side"><h3>ВЕТКИ</h3><div id="brs"></div>
+    <div class="hint">★ — ведущая ветка (переключается). Она открывается первой и подсвечена на главном экране.<br><br>◆ освоено · светится — доступно · пунктир — «освежить».</div>
+  </aside>
+  <div class="stage" id="stage"><div class="ttl"><h2 id="bname"></h2><p id="bsub"></p></div>
+    <svg id="svg" width="880" height="620"></svg>
+    <div class="roots" id="roots"></div>
+  </div>
+  <aside class="side r" id="card"></aside>
+</section>
+
+<!-- КАЛЕНДАРЬ -->
+<section class="view" id="cal">
+  <div class="calwrap">
+    <div class="calhead"><h2>Неделя · 29 сент – 5 окт 2026</h2><span style="color:var(--dim);font-size:12px">↻ повторяющееся</span></div>
+    <div id="miss"></div>
+    <div class="week" id="week"></div>
+  </div>
+  <aside class="side r">
+    <h3>НОВОЕ СОБЫТИЕ</h3>
+    <label class="tag">Название</label><input id="evn" style="width:100%;background:#15110c;border:1px solid var(--edge);color:var(--text);padding:8px;margin:4px 0 10px" placeholder="Например: Чтение 30 минут">
+    <label class="tag">Ветка (квест)</label>
+    <select id="evb" style="width:100%;background:#15110c;border:1px solid var(--edge);color:var(--text);padding:8px;margin:4px 0 10px"></select>
+    <label class="tag">Повтор</label>
+    <select id="evr" style="width:100%;background:#15110c;border:1px solid var(--edge);color:var(--text);padding:8px;margin:4px 0 10px"><option>Без повтора</option><option>Каждый день</option><option>По будням</option><option>Вт · Чт · Сб</option></select>
+    <button class="btn" id="addev">Добавить событие</button>
+    <div class="hint">Событие = квест. Когда закрываешь его в напоминании — получаешь XP и прогресс в ветке.<br><br>Google Calendar — позже (импорт).</div>
+  </aside>
+</section>
+
+<!-- ПЕРСОНАЖ -->
+<section class="view" id="char">
+  <div class="box"><h3>ШКОЛА · МЕДАЛЬОН</h3><div class="sch" id="sch"></div><p id="schd" style="font-size:12px;color:var(--dim);margin-top:10px"></p></div>
+  <div class="box"><h3>ТИТУЛЫ</h3><div id="titles"></div></div>
+  <div class="box"><h3>РАЗВИТИЕ ВЕТОК</h3><div id="skbars"></div>
+    <h3 style="margin-top:18px">СЕРИИ</h3>
+    <div class="sk"><span style="width:160px">Тренировки вт/чт/сб</span><div class="bar"><i style="width:70%"></i></div><b class="cin" style="color:var(--gold2)">7</b></div>
+    <div class="sk"><span style="width:160px">Duolingo</span><div class="bar"><i style="width:40%"></i></div><b class="cin" style="color:var(--gold2)">4</b></div>
+  </div>
+</section>
+</main>
+</div>
+
+<div id="toast">
+  <div class="k">Напоминание</div>
+  <h3 id="tt">Тренировка айкидо</h3>
+  <p id="tp">Сейчас 19:00 · Вторник. Додзё ждёт. Пропускать не рекомендуется.</p>
+  <button class="btn" id="tdone">Выполнено</button>
+  <div class="row" style="margin-top:8px"><button class="btn ghost snz">5 мин</button><button class="btn ghost snz">10 мин</button><button class="btn ghost snz">30 мин</button><button class="btn ghost snz" id="tlate"></button></div>
+</div>
+<div class="demo">Прототип: данные демонстрационные · <a id="showToast">показать напоминание</a></div>
+
+<script>
+const BR={
+ str:{n:'Сила',c:'#b5413a',g:'С',sub:'Тело — первое оружие: сила и здоровье',
+  rn:[{id:'r_s',rt:1,t:'База: отжимания 20',x:2,y:-1,st:'done',cond:['Освоено до старта приложения'],xp:0,ic:'✓'}],
+  nodes:[
+   {id:'s1',t:'Отжимания ×50',x:2,y:0,p:['r_s'],cond:['Выполнить 50 отжиманий за подход'],xp:80,ic:'⚔'},
+   {id:'s2',t:'Планка 3 мин',x:1,y:1,p:['s1'],cond:['Планка 3 минуты без перерыва'],xp:60,ic:'▬'},
+   {id:'s3',t:'Приседания ×100',x:3,y:1,p:['s1'],cond:['100 приседаний суммарно за день'],xp:60,ic:'▼'},
+   {id:'s4',t:'Подтягивания ×15',x:2,y:2,p:['s2','s3'],cond:['15 подтягиваний за подход','Серия 7 дней упражнений'],xp:120,ic:'⇑'},
+   {id:'s5',t:'Хват и предплечья',x:1,y:3,p:['s4'],cond:['Висы 2 мин суммарно','Работа с гантелью 3 недели'],xp:90,ic:'✊'},
+   {id:'s6',t:'Железный корпус',x:3,y:3,p:['s4'],cond:['Накопительно: 1000 повторов пресса за 3 месяца'],xp:90,ic:'◈'},
+   {id:'s7',t:'Тело мастера',x:2,y:4,p:['s5','s6'],cond:['Все предыдущие узлы','Серия 30 дней'],xp:250,ic:'♛'},
+   {id:'h3',t:'Годовой чек-ап',x:0,y:0,p:['r_s'],cond:['Пройти осмотр и анализы по назначению врача','Стоматолог: осмотр раз в 6–12 месяцев'],xp:100,ic:'✚',
+    rec:['Базовый набор для взрослого: общий анализ крови, глюкоза, липидный профиль, давление','С 40 лет диспансеризация по ОМС ежегодно, до 40 раз в 3 года — проверь актуальные правила','Если беспокоят суставы, осмотр у ортопеда или травматолога','Результаты и даты хранить в одном месте'],disc:'Общие ориентиры, не заменяют врача. Нагрузку, анализы и частоту подбирай по своему состоянию вместе с врачом.'},
+   {id:'h5',t:'Суставы и спина',x:0,y:1,p:['h3'],cond:['Накопительно: 2 раза в неделю по 15 минут упражнения на плечи, поясницу и колени — 3 месяца'],xp:120,ic:'⚙',
+    rec:['Укреплять мышцы вокруг суставов, а не только растягиваться','Иайдо: следить за запястьем и плечом ведущей руки, за коленями в сидячих позициях','Айкидо: падения нагружают шею, плечи и колени, чередуй нагрузку и отдых','Любая боль дольше 2 недель: к врачу'],disc:'Общие ориентиры, не заменяют врача. Нагрузку, анализы и частоту подбирай по своему состоянию вместе с врачом.'},
+   {id:'h6',t:'Здоровье мастера',x:0,y:2,p:['h5'],cond:['Все узлы здоровья освоены','Привычки «Сон», «Шаги» и «Зарядка»: серия не прерывалась 30 дней'],xp:250,ic:'♛',
+    rec:['Здоровье — база всех остальных веток: без него не работают ни сила, ни практика','Раз в квартал сверять показатели и самочувствие, подправлять план'],disc:'Общие ориентиры, не заменяют врача. Нагрузку, анализы и частоту подбирай по своему состоянию вместе с врачом.'}]},
+ dex:{n:'Ловкость',c:'#5e9b5a',g:'Л',sub:'Айкидо и иайдо — путь клинка и тела',
+  rn:[
+   {id:'a1',rt:1,t:'Айкидо 5→1 кю',x:1,y:-4,st:'done',cond:['Пояса 5–1 кю пройдены','Программа IAAF/СПА, ред. 01.01.2024'],xp:0,ic:'合'},
+   {id:'a2',rt:1,t:'Айкидо 1 дан',x:1,y:-3,p:['a1'],st:'done',cond:['Освоено до старта'],xp:0,ic:'初'},
+   {id:'a3',rt:1,t:'Айкидо 2 дан',x:1,y:-2,p:['a2'],st:'done',cond:['Освоено до старта'],xp:0,ic:'弐'},
+   {id:'a4',rt:1,t:'Айкидо 3 дан',x:1,y:-1,p:['a3'],st:'done',cond:['Текущий уровень'],xp:0,ic:'参'},
+   {id:'y1',rt:1,t:'Иайдо 5→1 кю',x:3,y:-3,st:'done',cond:['Кю 5–1 пройдены','156 терминов'],xp:0,ic:'居'},
+   {id:'y2',rt:1,t:'Иайдо 1 дан',x:3,y:-2,p:['y1'],st:'done',cond:['Освоено до старта'],xp:0,ic:'初'},
+   {id:'y3',rt:1,t:'Иайдо 2 дан',x:3,y:-1,p:['y2'],st:'done',cond:['Текущий уровень'],xp:0,ic:'弐'}],
+  nodes:[
+   {id:'d0',t:'Тренировки вт/чт/сб',x:2,y:0,st:'done',cond:['Серия 7 тренировок подряд'],xp:0,ic:'★',pr:100},
+   {id:'d1',t:'Повтор базы: укеми',x:1,y:1,p:['d0','a4'],st:'stale',cond:['Освежить: мае/уширо/ёко укеми','Подтвердить «навык держишь?»'],xp:40,ic:'↻'},
+   {id:'d2',t:'Повтор базы: тай-сабаки',x:3,y:1,p:['d0','y3'],st:'stale',cond:['Освежить: тэнкай, ирими тэнкан, цуги/аюми аши'],xp:40,ic:'↻'},
+   {id:'d3',t:'Айкидо: к 4 дану',x:1,y:2,p:['d1'],cond:['Цель мастера: список техник 4 дана (Athos задаёт)','Накопительно: 40 тренировок за 6 месяцев'],xp:200,ic:'合'},
+   {id:'d4',t:'Иайдо: к 3 дану',x:3,y:2,p:['d2'],cond:['Цель мастера: ката 3 дана (Athos задаёт)','Накопительно: 30 тренировок за 6 месяцев'],xp:200,ic:'居'},
+   {id:'d5',t:'Джиу-вадза: свободная',x:0,y:3,p:['d3'],cond:['Отработать связки техник с 2–3 нападающими'],xp:150,ic:'∞'},
+   {id:'d6',t:'Дзюнто: пять ката',x:4,y:3,p:['d4'],cond:['Отработать пять ката за месяц'],xp:150,ic:'刀'},
+   {id:'d7',t:'Слитное движение',x:2,y:4,p:['d5','d6'],cond:['Обе ветки: цели 4 / 3 дан выполнены'],xp:400,ic:'♛'}]},
+ int:{n:'Интеллект',c:'#4f86b8',g:'И',sub:'Язык, знание, анализ',
+  rn:[{id:'r_i',rt:1,t:'Duolingo: база',x:2,y:-1,st:'done',cond:['Базовые уроки пройдены до старта'],xp:0,ic:'✓'}],
+  nodes:[
+   {id:'i1',t:'Duolingo: 7 дней',x:2,y:0,p:['r_i'],cond:['Позанимался 7 дней подряд'],xp:50,ic:'🜂'},
+   {id:'i2',t:'Книга: анализ',x:1,y:1,p:['i1'],cond:['Прочитать выбранную книгу (список — после ресерча)'],xp:120,ic:'📖'},
+   {id:'i3',t:'Курс: 3 урока',x:3,y:1,p:['i1'],cond:['Пройти 3 урока курса'],xp:80,ic:'☰'},
+   {id:'i4',t:'Duolingo: 30 дней',x:2,y:2,p:['i2','i3'],cond:['30 дней подряд'],xp:200,ic:'🜂'},
+   {id:'i5',t:'Конспект мастера',x:2,y:3,p:['i4'],cond:['Написать итог по прочитанному (1 стр.)'],xp:120,ic:'✎'}]},
+ wis:{n:'Мудрость',c:'#b8863f',g:'М',sub:'Практики, философия, финансы',
+  rn:[],
+  nodes:[
+   {id:'w2',t:'Дыхание / медитация',x:1,y:0,cond:['10 сессий по 5 минут'],xp:80,ic:'〇'},
+   {id:'w3',t:'Книга пяти колец',x:3,y:0,cond:['Прочитать Мусаси'],xp:120,ic:'五'},
+   {id:'w4',t:'Duolingo (язык)',x:2,y:1,p:['w2','w3'],cond:['7 дней подряд'],xp:60,ic:'🜂'},
+   {id:'w5',t:'Недельный итог',x:2,y:2,p:['w4'],cond:['4 недельных итога'],xp:150,ic:'✦'},
+   {id:'f1',t:'Учёт расходов',x:4,y:0,cond:['Вести учёт доходов и расходов: 10 минут раз в неделю — серия 4 недели'],xp:60,ic:'₽',
+    rec:['Достаточно таблицы или приложения: доход, обязательные траты, остальное','Делить расходы на три группы: обязательные, желаемые, накопления (ориентир 50/30/20, подстрой под себя)','Выбрать день и время, поставить событие в календарь','Для чтения: «Самый богатый человек в Вавилоне» Дж. Клейсона — короткая классика про привычку копить'],disc:'Общие принципы личных финансов, не инвестиционная рекомендация. Параметры подбирай под свою ситуацию, а по крупным решениям консультируйся со специалистом.'},
+   {id:'f2',t:'Мини-подушка',x:4,y:1,p:['f1'],cond:['Накопить резерв на 1 месяц обязательных расходов'],xp:80,ic:'▣',
+    rec:['Начать с малой цели: резерв на 1 месяц снимает стресс от мелких неожиданностей','Хранить отдельно от текущих денег, быстро доступно и без риска потерь','Автоперевод в день дохода: «заплати себе первым»','Откладывать 10–20% дохода как ориентир'],disc:'Общие принципы личных финансов, не инвестиционная рекомендация. Параметры подбирай под свою ситуацию, а по крупным решениям консультируйся со специалистом.'},
+   {id:'f3',t:'Дорогие долги',x:4,y:2,p:['f2'],cond:['Закрыть кредиты и кредитные карты под высокий процент или подтвердить, что их нет'],xp:100,ic:'✂',
+    rec:['Минимальные платежи по всем долгам, лишние деньги на самый дорогой по ставке','Не брать новые кредиты на потребление','Смотреть полную стоимость кредита, а не рекламную ставку','Досрочное погашение: уточнить условия в договоре'],disc:'Общие принципы личных финансов, не инвестиционная рекомендация. Параметры подбирай под свою ситуацию, а по крупным решениям консультируйся со специалистом.'},
+   {id:'f4',t:'Подушка 3–6 месяцев',x:4,y:3,p:['f3'],cond:['Накопить резерв на 3–6 месяцев обязательных расходов'],xp:150,ic:'▤',
+    rec:['Ориентир: 3 месяца при стабильной работе, 6 при нестабильном доходе или иждивенцах','Доход от проектов и консалтинга неровный, поэтому ближе к 6 месяцам','Пополнять после каждого использования','Резерв съедает инфляция: держать на вкладе или счёте с процентом'],disc:'Общие принципы личных финансов, не инвестиционная рекомендация. Параметры подбирай под свою ситуацию, а по крупным решениям консультируйся со специалистом.'},
+   {id:'f5',t:'Страховая защита',x:4,y:4,p:['f4'],cond:['Проверить страховки: здоровье, жизнь, ответственность — и зафиксировать решение по каждой'],xp:90,ic:'⛨',
+    rec:['Страхование нужно от больших рисков, которые не покрыть из резерва','Оценить, что будет с доходом и семьёй при болезни или травме: для занятий боевыми искусствами это не абстракция','Читать исключения полиса: спорт и контактные практики часто оговорены','Не покупать страховку «в нагрузку» к кредиту без проверки условий'],disc:'Общие принципы личных финансов, не инвестиционная рекомендация. Параметры подбирай под свою ситуацию, а по крупным решениям консультируйся со специалистом.'},
+   {id:'f6',t:'Инвестиции надолго',x:4,y:5,p:['f5'],cond:['После резерва: определить цель и горизонт, открыть счёт, регулярно пополнять — 6 месяцев подряд'],xp:200,ic:'↗',
+    rec:['Только после подушки и без дорогих долгов','Диверсификация и низкие комиссии вместо попытки угадать актив, горизонт от 5 лет','Не вкладывать деньги, которые понадобятся в ближайшие 1–2 года, и то, чего не понимаешь','Регулярные одинаковые взносы проще, чем выбор момента входа','Раз в год проверять налоговые вычеты и льготы по актуальным правилам','Крупные суммы обсуждать с лицензированным специалистом'],disc:'Общие принципы личных финансов, не инвестиционная рекомендация. Параметры подбирай под свою ситуацию, а по крупным решениям консультируйся со специалистом.'}]},
+ soc:{n:'Круг',c:'#9b6bb5',g:'К',sub:'Друзья, близкие, прогулки, общее дело',
+  rn:[],
+  nodes:[
+   {id:'c1',t:'Звонок близким',x:2,y:0,cond:['Позвонить родителям или близким раз в неделю — серия 8 недель'],xp:60,ic:'☎',
+    rec:['Короткий звонок раз в неделю лучше долгого раз в полгода','Фиксированное время (воскресный вечер) в календаре','Спросить про конкретное: что было на неделе, чем помочь','Голосом, а не только перепиской: интонацию переписка не передаёт'],disc:'Общие ориентиры по отношениям и отдыху, не психологическая консультация.'},
+   {id:'c2',t:'Встреча с другом',x:1,y:1,p:['c1'],cond:['Увидеться с другом вживую: 2 раза в месяц — 3 месяца подряд'],xp:90,ic:'♥',
+    rec:['Назначать следующую встречу, не расходясь: «когда повторим?»','Простые форматы работают: кофе, прогулка, ужин, совместное дело','Качество общения важнее числа друзей: по Данбару близких людей обычно около пяти, приятелей около пятнадцати (ориентир)','Отвечать на приглашения, а не откладывать «на потом»'],disc:'Общие ориентиры по отношениям и отдыху, не психологическая консультация.'},
+   {id:'c3',t:'Прогулка без телефона',x:3,y:1,p:['c1'],sph:'rest',cond:['Накопительно: 3 прогулки по 30+ минут без телефона за 4 недели'],xp:70,ic:'✧',
+    rec:['Парк, лес или набережная: любая зелень снижает напряжение лучше, чем улица с машинами','Идти без цели и без наушников хотя бы часть пути','Прогулку можно совместить с разговором с другом: считается и в «Связи», и в «Отдых»','Выходной полностью без дел раз в месяц — тоже отдых'],disc:'Общие ориентиры по отношениям и отдыху, не психологическая консультация.'},
+   {id:'c4',t:'Компания и праздник',x:2,y:2,p:['c2','c3'],cond:['Собрать друзей: ужин, поход, настолки — раз в квартал'],xp:120,ic:'✦',
+    rec:['Организатор запоминается: инициатива бывает редкой, и её ждут','Повод не нужен, достаточно даты и места','Не больше 6–8 человек для разговора, больше — для праздника','Настольные игры и совместные занятия сближают быстрее, чем «просто посидеть»'],disc:'Общие ориентиры по отношениям и отдыху, не психологическая консультация.'},
+   {id:'c5',t:'Додзё как круг',x:1,y:3,p:['c4'],cond:['Остаться после тренировки на чай и разговор: 1 раз в месяц, 3 месяца'],xp:100,ic:'道',
+    rec:['Общая практика уже общее дело: остаётся добавить разговор','Позвать партнёра по тренировкам вне зала: поход, обед, выставка','Помогать новичкам: учить и быть частью традиции'],disc:'Общие ориентиры по отношениям и отдыху, не психологическая консультация.'},
+   {id:'c6',t:'Новый круг',x:3,y:3,p:['c4'],cond:['Новое сообщество или мероприятие: 1 раз в квартал'],xp:100,ic:'☆',
+    rec:['Клуб по интересам, лекция, фестиваль, волонтёрство','Прийти в первый раз и остаться на вторую встречу: нужны обе','Брать с собой знакомого, если страшно идти одному'],disc:'Общие ориентиры по отношениям и отдыху, не психологическая консультация.'},
+   {id:'c7',t:'Круг мастера',x:2,y:4,p:['c5','c6'],cond:['Все узлы «Круга»','Серия 3 месяца подряд: сфера «Связи» не ниже 50% цели'],xp:250,ic:'♛',
+    rec:['По многолетним исследованиям (например, Гарвардскому исследованию развития взрослых) качество отношений сильнее всего связано со здоровьем и счастьем в зрелом возрасте; источник стоит проверить'],disc:'Общие ориентиры по отношениям и отдыху, не психологическая консультация.'}]}
+};
+const all=b=>b.nodes.concat(b.rn||[]);
+let showRoots=true;
+let cur='dex', foc='dex', sel=null, xp=1420, lvl=12;
+const W=880, colW=170, rowH=118, ox=95, oy=70;
+const $=s=>document.querySelector(s);
+
+function nodeState(b,n){
+  if(n.st==='done') return 'done';
+  const parents=(n.p||[]).map(id=>all(b).find(x=>x.id===id));
+  const open=parents.every(p=>p.st==='done');
+  if(n.st==='stale') return open?'stale':'lock';
+  return open?'avail':'lock';
+}
+function drawBranches(){
+  $('#brs').innerHTML=Object.entries(BR).map(([k,b])=>{
+    const done=b.nodes.filter(n=>n.st==='done').length;
+    return `<div class="br ${k===cur?'on':''}" style="--c:${b.c}" data-k="${k}"><div class="ic"><b>${b.g}</b></div><div><div class="n">${b.n}</div><div class="s">${done}/${b.nodes.length} узлов</div></div><span class="star ${k===foc?'f':''}" data-f="${k}" title="Сделать ведущей">★</span></div>`}).join('');
+  document.querySelectorAll('.br').forEach(el=>el.onclick=e=>{ if(e.target.dataset.f){foc=e.target.dataset.f;drawBranches();return;} cur=el.dataset.k; sel=null; render(); });
+}
+function render(){
+  const b=BR[cur]; drawBranches();
+  $('#bname').textContent=b.n; $('#bsub').textContent=b.sub; $('#stage').style.setProperty('--c',b.c);
+  $('#stage').style.setProperty('--c',b.c);
+  const svg=$('#svg'); svg.style.setProperty('--c',b.c);
+  const L=showRoots?all(b):b.nodes, minY=Math.min(0,...L.map(n=>n.y)), maxY=Math.max(...L.map(n=>n.y));
+  const px=n=>ox+n.x*colW, py=n=>oy+(n.y-minY)*rowH;
+  svg.setAttribute('height',oy+(maxY-minY)*rowH+90);
+  let h='';
+  L.forEach(n=>(n.p||[]).forEach(id=>{
+    const p=all(b).find(x=>x.id===id); if(!L.includes(p)) return;
+    const done=p.st==='done', open=nodeState(b,n)!=='lock';
+    h+=`<line class="edge ${done&&n.st==='done'?'done':open?'on':''}" x1="${px(p)}" y1="${py(p)}" x2="${px(n)}" y2="${py(n)}"/>`;
+  }));
+  L.forEach(n=>{
+    const s=nodeState(b,n), x=px(n), y=py(n);
+    h+=`<g class="node ${s} ${n.rt?'root':''} ${sel===n.id?'sel':''} ${s==='avail'?'pulse':''}" data-id="${n.id}" transform="translate(${x},${y})">
+      <path class="shape" d="M0 -32 L32 0 L0 32 L-32 0 Z"/>
+      <text class="ico" y="6">${n.ic}</text>
+      <text class="l" y="52">${n.t}</text></g>`;
+  });
+  svg.innerHTML=h;
+  svg.querySelectorAll('.node').forEach(g=>g.onclick=()=>{sel=g.dataset.id;render();card();});
+  $('#roots').innerHTML=(b.rn&&b.rn.length)?`<b>КОРНИ ${showRoots?'▴ скрыть':'▾ показать'}</b> · освоено до старта`:'<b>КОРНИ</b> — ветка начинается с нуля';
+  $('#roots').onclick=()=>{ if(b.rn&&b.rn.length){showRoots=!showRoots;render();} };
+  card();
+}
+function card(){
+  const b=BR[cur], n=all(b).find(x=>x.id===sel);
+  if(!n){ $('#card').innerHTML=`<div class="card"><div class="tag">Ветка</div><h2>${b.n}</h2><p>${b.sub}</p><div class="stats"><div class="stat"><b>${b.nodes.filter(n=>n.st==='done').length}</b>освоено</div><div class="stat"><b>${b.nodes.filter(n=>nodeState(b,n)==='avail'||nodeState(b,n)==='stale').length}</b>доступно</div></div><div class="hint">Выбери узел, чтобы увидеть условия. Условия: разовое, накопительное (всегда с окном: неделя / месяц / год / всё время / скользящие N дней), серия.</div></div>`; return;}
+  const s=nodeState(b,n), done=s==='done';
+  $('#card').innerHTML=`<div class="card"><div class="tag">${b.n} · ${done?'освоено':s==='lock'?'закрыто':s==='stale'?'освежить':'доступно'}</div><h2>${n.t}</h2>
+  <p>Награда: <b style="color:var(--gold2)">+${n.xp} XP</b> ${(()=>{const sc=SCH.find(x=>x.k===school);return sc&&(sc.br==='*'||sc.br===cur)&&n.xp?`<span style="color:var(--dim)">· школа ${sc.n} +${sc.pc}%</span>`:''})()}</p>
+  <ul class="cond">${n.cond.map(c=>`<li class="${done?'ok':''}">${c}</li>`).join('')}</ul>
+  ${n.rec?`<div class="rec"><div class="tag">Рекомендации</div><ul>${n.rec.map(r=>`<li>${r}</li>`).join('')}</ul><div class="hint" style="margin-top:8px;padding-top:6px">${n.disc||''}</div></div>`:''}
+  ${s==='lock'?'<div class="hint">Сначала освой узлы выше по дереву.</div>':''}
+  ${s==='stale'?'<button class="btn" id="do">Навык со мной · подтвердить</button><button class="btn ghost" id="no">Ещё нужно освежить</button>':''}
+  ${s==='avail'?'<button class="btn" id="do">Отметить выполненным</button>':''}
+  ${done?'<div class="hint">Узел освоен. При следующем открытии ветки возможна проверка «навык держишь?»</div>':''}</div>`;
+  const d=$('#do'); if(d) d.onclick=()=>{ n.st='done'; addXP(n.xp,cur); render(); card(); };
+}
+function addXP(v,br){ const sc=SCH.find(x=>x.k===school); if(sc&&(sc.br==='*'||sc.br===br)) v=Math.round(v*(1+sc.pc/100)); xp+=v; while(xp>=1500){xp-=1500;lvl++;} head(); }
+function head(){ $('#lvl').textContent=lvl; $('#xpt').textContent=xp+' / 1500'; $('#xpb').style.width=(xp/15)+'%'; }
+
+/* календарь */
+const DAYS=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'], DATES=[29,30,1,2,3,4,5];
+const EV=[
+ {d:1,t:'Тренировка айкидо',tm:'19:00',b:'dex',r:1},{d:3,t:'Тренировка айкидо',tm:'19:00',b:'dex',r:1},{d:5,t:'Тренировка айкидо',tm:'12:00',b:'dex',r:1},
+ {d:0,t:'Duolingo',tm:'21:00',b:'int',r:1},{d:1,t:'Duolingo',tm:'21:00',b:'int',r:1,done:1},{d:2,t:'Duolingo',tm:'21:00',b:'int',r:1},{d:3,t:'Duolingo',tm:'21:00',b:'int',r:1},{d:4,t:'Duolingo',tm:'21:00',b:'int',r:1},{d:5,t:'Duolingo',tm:'21:00',b:'int',r:1},{d:6,t:'Duolingo',tm:'21:00',b:'int',r:1},
+ {d:2,t:'Отжимания',tm:'08:00',b:'str',r:0}];
+function drawCal(){
+  $('#week').innerHTML=DAYS.map((n,i)=>`<div class="day ${i===3?'today':''}"><h4><span>${n}</span><span>${DATES[i]}</span></h4>${EV.filter(e=>e.d===i).map(e=>`<div class="ev ${e.done?'done':''}" style="--c:${BR[e.b].c}">${e.t}${e.r?' ↻':''}<small>${e.tm} · ${BR[e.b].n}</small></div>`).join('')}</div>`).join('');
+  $('#miss').innerHTML=`<div class="miss"><b>Пропущено, пока комп был выключен:</b> Duolingo (вчера 21:00) · <a style="color:var(--gold);cursor:pointer" onclick="this.parentNode.remove()">закрыть</a></div>`;
+}
+$('#evb').innerHTML=Object.entries(BR).map(([k,b])=>`<option value="${k}">${b.n}</option>`).join('');
+$('#addev').onclick=()=>{ const t=$('#evn').value.trim(); if(!t) return; EV.push({d:3,t,tm:'18:00',b:$('#evb').value,r:$('#evr').selectedIndex>0?1:0}); $('#evn').value=''; drawCal(); };
+
+/* персонаж */
+function drawChar(){
+  const T=[['Жёлтый пояс 5 кю',1],['Оранжевый · Зелёный · Синий · Коричневый',1],['Шодан — 2 дан (айкидо)',1],['3 дан (айкидо)',1],['Иайдо: 1–2 дан',1],['Иайдо: 3 дан',0],['Айкидо: 4 дан',0],['Серия 30 дней подряд',0]];
+  $('#titles').innerHTML=T.map(([n,o])=>`<div class="title-row ${o?'':'lk'}"><div class="m"></div>${n}</div>`).join('');
+  $('#skbars').innerHTML=Object.values(BR).map(b=>{const p=Math.round(100*b.nodes.filter(n=>n.st==='done').length/b.nodes.length);return `<div class="sk"><span style="width:90px;color:${b.c}" class="cin">${b.n}</span><div class="bar"><i style="width:${p}%;background:${b.c}"></i></div><span>${p}%</span></div>`}).join('');
+}
+/* медальоны школ */
+const SCH=[
+ {k:'wolf',n:'Волк',br:'*',pc:5,d:'Универсал. +5% XP за квесты любой ветки.'},
+ {k:'cat',n:'Кошка',br:'dex',pc:10,d:'Ловкость. +10% XP за квесты ветки «Ловкость» (айкидо, иайдо).'},
+ {k:'bear',n:'Медведь',br:'str',pc:10,d:'Сила. +10% XP за квесты ветки «Сила».'},
+ {k:'griffin',n:'Грифон',br:'int',pc:10,d:'Знание. +10% XP за квесты ветки «Интеллект».'},
+ {k:'viper',n:'Змея',br:'none',pc:10,d:'Терпение. +10% XP за узлы с условием «серия» (в прототипе пока не считается).'},
+ {k:'manticore',n:'Мантикора',br:'wis',pc:10,d:'Практики. +10% XP за квесты ветки «Мудрость».'}];
+let school='cat';
+/* Медальоны: PNG-линейная графика от Athos (assets/medals/<школа>.png), оправа — круглая бляха */
+function medal(k,sz){
+  return `<div style="width:${sz}px;height:${sz}px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#2b241a,#0f0c08);border:2px solid #7a7567;box-shadow:inset 0 0 0 3px #17130e,inset 0 0 0 4px #3a352b;display:grid;place-items:center;margin:0 auto"><img src="assets/medals/${k}.png" alt="${k}" style="width:84%;height:84%;object-fit:contain"></div>`;
+}
+function drawSch(){
+  const c=SCH.find(x=>x.k===school);
+  $('#hmedal').innerHTML=medal(c.k,54);
+  $('#sch').innerHTML=SCH.map(x=>`<div class="${x.k===school?'on':''}" data-k="${x.k}">${medal(x.k,64)}<b>${x.n}</b></div>`).join('');
+  $('#schd').innerHTML=`<b style="color:var(--gold2)">Школа ${c.n}.</b> ${c.d}`;
+  document.querySelectorAll('#sch div').forEach(d=>d.onclick=()=>{school=d.dataset.k;drawSch();});
+}
+$('#hmedal').onclick=()=>document.querySelector('[data-v=char]').click();
+/* вкладки и тост */
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===b.dataset.v));
+  if(b.dataset.v==='char'){ drawChar(); drawSch(); }
+});
+$('#showToast').onclick=()=>$('#toast').classList.add('on');
+document.querySelectorAll('.snz').forEach(b=>b.onclick=()=>$('#toast').classList.remove('on'));
+$('#tlate').textContent=(new Date().getHours()<18)?'Вечером':'Завтра';
+$('#tdone').onclick=()=>{ $('#toast').classList.remove('on'); addXP(30); };
+head(); drawCal(); render(); drawSch();
+</script>
+</body>
+</html>
